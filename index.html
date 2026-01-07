@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Kigali Innovation DB – Clients</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", Tahoma, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            min-height: 100vh;
+            padding: 40px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #203a43;
+        }
+
+        .form-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        input, select {
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-add {
+            background: #2c5364;
+            color: white;
+        }
+
+        .btn-add:hover {
+            background: #203a43;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+        }
+
+        th {
+            background: #2c5364;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f3f6f9;
+        }
+
+        .btn-edit {
+            background: #ffc107;
+            color: #000;
+            margin-right: 5px;
+        }
+
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-edit:hover { opacity: 0.8; }
+        .btn-delete:hover { opacity: 0.8; }
+
+        @media(max-width: 768px) {
+            body { padding: 15px; }
+            th, td { font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Kigali Innovation Clients</h1>
+
+    <!-- FORM -->
+    <div class="form-section">
+        <input type="hidden" id="clientId">
+        <input type="text" id="names" placeholder="Full Names">
+        
+        <select id="sex">
+            <option value="">Select Sex</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+        </select>
+
+        <input type="text" id="address" placeholder="Address">
+        <input type="text" id="phone" placeholder="Phone">
+        <input type="email" id="email" placeholder="Email">
+        <button class="btn-add" onclick="saveClient()">Save Client</button>
+    </div>
+
+    <!-- TABLE -->
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Names</th>
+                <th>Sex</th>
+                <th>Address</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="clientsTable"></tbody>
+    </table>
+</div>
+
+<script>
+const API_URL = "http://localhost:3000/api/clients";
+
+/* Load Clients */
+async function loadClients() {
+    const res = await fetch(API_URL);
+    const data = await res.json();
+    const table = document.getElementById("clientsTable");
+    table.innerHTML = "";
+
+    data.forEach(client => {
+        table.innerHTML += `
+            <tr>
+                <td>${client.id}</td>
+                <td>${client.names}</td>
+                <td>${client.sex}</td>
+                <td>${client.address || ''}</td>
+                <td>${client.phone || ''}</td>
+                <td>${client.email || ''}</td>
+                <td>
+                    <button class="btn-edit" onclick='editClient(${JSON.stringify(client)})'>Edit</button>
+                    <button class="btn-delete" onclick="deleteClient(${client.id})">Delete</button>
+                </td>
+            </tr>
+        `;
+    });
+}
+
+/* Save or Update Client */
+async function saveClient() {
+    const id = document.getElementById("clientId").value;
+
+    const client = {
+        names: document.getElementById("names").value,
+        sex: document.getElementById("sex").value,
+        address: document.getElementById("address").value,
+        phone: document.getElementById("phone").value,
+        email: document.getElementById("email").value
+    };
+
+    const method = id ? "PUT" : "POST";
+    const url = id ? `${API_URL}/${id}` : API_URL;
+
+    const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(client)
+    });
+
+    if (res.ok) {
+        resetForm();
+        loadClients();
+    } else {
+        alert("Operation failed!");
+    }
+}
+
+/* Edit Client */
+function editClient(client) {
+    document.getElementById("clientId").value = client.id;
+    document.getElementById("names").value = client.names;
+    document.getElementById("sex").value = client.sex;
+    document.getElementById("address").value = client.address;
+    document.getElementById("phone").value = client.phone;
+    document.getElementById("email").value = client.email;
+}
+
+/* Delete Client */
+async function deleteClient(id) {
+    if (!confirm("Are you sure?")) return;
+
+    const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+    if (res.ok) loadClients();
+}
+
+/* Reset Form */
+function resetForm() {
+    document.getElementById("clientId").value = "";
+    document.querySelectorAll("input, select").forEach(el => el.value = "");
+}
+
+/* Init */
+loadClients();
+</script>
+
+</body>
+</html>
